@@ -28,10 +28,20 @@ export async function POST(request) {
       .maybeSingle();
 
       if (profileError || !profile) {
-      return NextResponse.json({ error: 'Profile lookup failed' }, { status: 404 });
-    }
+       return NextResponse.json({ error: 'Profile lookup failed' }, { status: 404 });
+     }
 
-    const jobs = await findMatchingJobs(profile.tech_stack || '', {
+    const DEFAULT_TECH_STACK = ['React', 'Node.js', 'TypeScript', 'Python'];
+    const rawTechStack = Array.isArray(profile.tech_stack)
+      ? profile.tech_stack.join(', ')
+      : profile.tech_stack;
+    const techStack =
+      typeof rawTechStack === 'string' && rawTechStack.trim()
+        ? rawTechStack.trim()
+        : DEFAULT_TECH_STACK.join(', ');
+    console.log('Tech stack used:', techStack);
+
+    const jobs = await findMatchingJobs(techStack, {
       country: country || 'ng',
       location: location || null,
       minScore: 10,
