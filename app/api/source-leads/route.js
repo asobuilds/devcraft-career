@@ -47,16 +47,20 @@ export async function POST(request) {
       minScore: 10,
     });
 
-    const leads = jobs.map((job) => ({
-      source: job.source || 'Unknown',
-      company: job.company || 'Unknown',
-      title: job.title || 'Untitled Role',
-      location: job.location || '',
-      url: job.url || null,
-      salary: job.salary || null,
-      description: job.description || '',
-      matchScore: typeof job.matchScore === 'number' ? job.matchScore : 0,
-    }));
+    const leads = jobs.map((job) => {
+      const matchScore = typeof job.matchScore === 'number' ? job.matchScore : 0;
+      return {
+        source: job.source || 'Unknown',
+        company: job.company || 'Unknown',
+        title: job.title || 'Untitled Role',
+        location: job.location || '',
+        url: job.url || null,
+        salary: job.salary || null,
+        description: job.description || '',
+        matchScore,
+        match_score: matchScore,
+      };
+    });
 
     return NextResponse.json({ success: true, leads, count: leads.length }, { status: 200 });
   } catch (error) {
