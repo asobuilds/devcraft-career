@@ -53,7 +53,7 @@ All AI-powered features use a failover chain: **Groq → Gemini → Agnes**. Eac
 | `OPENAI_API_KEY` | OpenAI API key | Optional |
 | `GROQ_API_KEY` | Groq API key for LLM failover | Optional |
 | `GEMINI_API_KEY` | Gemini API key for LLM failover | Optional |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key | **Yes** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key — required for AI Assistant write tools | **Yes** |
 | `APIFY_API_TOKEN` | Apify API token for Jobberman / regional scraping | Optional |
 | `APIFY_JOBBERMAN_ACTOR_ID` | Apify Actor ID for Jobberman scraping | Optional |
 | `ADZUNA_APP_ID` | Adzuna API App ID | Optional |
@@ -109,3 +109,16 @@ All AI-powered features use a failover chain: **Groq → Gemini → Agnes**. Eac
 npm run build
 ```
 Vercel automatically builds and deploys on every push to `main`.
+
+### Vercel Environment Variables
+
+Set the following in **Vercel Dashboard → Project → Settings → Environment Variables** for **Production, Preview, and Development** (the AI assistant returns 500 in any environment where the service role key is missing):
+
+| Variable | Where to get it |
+| :--- | :--- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Dashboard → Project Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Dashboard → Project Settings → API (publishable key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → Project Settings → API (secret key) — used by `/api/assistant` to write on behalf of users |
+| `GROQ_API_KEY` / `GEMINI_API_KEY` / `AGNES_API_KEY` | Your respective AI provider dashboards (at least one required for AI responses) |
+
+Security note: `SUPABASE_SERVICE_ROLE_KEY` bypasses Row Level Security. It must never be exposed to the browser — only the Next.js server (Node runtime) may read it.
