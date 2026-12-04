@@ -11,6 +11,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 const applicationSchema = z.object({
+  id: z.string(),
   company_name: z.string().nullish(),
   job_title: z.string().nullish(),
   status: z.string().nullish(),
@@ -101,7 +102,8 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     sections.push(
       'The user can see every application card on their board, grouped by status: Wishlist (lead), Applied, Interviewing, Offer, and Rejected.',
       'Use the tracked applications below to give specific, prioritized advice. Reference companies and roles by name, mention which column each is in, and recommend concrete next moves such as following up, preparing for an interview, or moving stale applications to Rejected.',
-      'Prioritize active opportunities (Interviewing and Offer) over stale Wishlist or Applied entries.'
+      'Prioritize active opportunities (Interviewing and Offer) over stale Wishlist or Applied entries.',
+      'When the user asks to move an application to a different column or update its details, call `updateJobApplication` with the exact application id and the new status (lead, applied, interviewing, offered, or rejected).'
     );
   } else {
     sections.push(
@@ -125,10 +127,11 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     '',
     'TOOLS',
     'You have access to tools that can edit the user\'s data. If the user asks you to "apply this change", "save it", or "update my record", use the appropriate tool to save it to their database.',
-    'You have access to the user\'s Career Vault. If they ask to use a specific document (e.g., \'Use my NYSC certificate\'), call `fetchUserDocuments` to retrieve it.',
+    'You have access to the user\'s Career Vault (read-only). If they ask to use a specific document (e.g., \'Use my NYSC certificate\'), call `readVaultDocuments` to retrieve it. The AI never modifies vault files.',
     '- Use `updateCoverLetter` to save a new cover letter draft to the cover_letters table.',
     '- Use `updateResumeBullets` to update the bullet points of a specific experience entry in the user\'s latest resume.',
     '- Use `tailorCvToJob` to write, update, or delete parts of the user\'s CV (summary, skills, and experience) in the database. Pass a `jobDescription` and an `updates` object with only the fields to change; providing `experience` replaces the full list.',
+    '- Use `updateJobApplication` to move or edit a job application on the tracker board (status, notes, company, title, salary). Always pass the exact `applicationId`.',
     'Always confirm in your response which tool you used and what was saved.',
   );
 
@@ -194,6 +197,7 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     };
     const summarized = context.applications.map((application, index) => {
       const parts = [
+        `id: ${application.id}`,
         application.company_name,
         application.job_title,
         application.status ? statusLabels[application.status] ?? application.status : null,
@@ -202,7 +206,9 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
       ].filter(Boolean);
       return `${index + 1}. ${parts.join(' — ')}`;
     });
-    sections.push(`Job applications currently tracked:\n${summarized.join('\n')}`);
+    sections.push(
+      `Job applications currently tracked (the "id:" value is the applicationId for the updateJobApplication tool):\n${summarized.join('\n')}`
+    );
   } else if (context.page === 'cv-builder') {
     sections.push(
       'You are a CV Co-Editor. If the user asks you to tailor, rewrite, or improve their CV for a job, use the tailorCvToJob tool to update the database. Provide the updated summary, skills, and experience bullets. Always confirm with the user before saving if it\'s a major change. ' +
@@ -309,17 +315,26 @@ export async function POST(req: Request) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error('[AI Assistant] Missing Supabase service role configuration.');
-    return Response.json(
-      { error: 'Server is missing Supabase service role credentials.' },
-      { status: 500 }
-    );
+  const hasServiceRole = Boolean(supabaseUrl && serviceRoleKey);
+  if (!hasServiceRole) {
+    console.warn('[AI Assistant] Missing Supabase service role key — database write tools are disabled.');
   }
 
-  const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const adminSupabase = createClient(
+    supabaseUrl ?? '',
+    serviceRoleKey ?? '',
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }
+  );
+
+  const serviceRoleGate = () => {
+    if (!hasServiceRole) {
+      throw new Error(
+        'Database writes are unavailable: the server is missing SUPABASE_SERVICE_ROLE_KEY. Use email/password features manually for now.'
+      );
+    }
+  };
 
   const updateCoverLetter = tool({
     description:
@@ -328,7 +343,8 @@ export async function POST(req: Request) {
       newText: z.string().describe('The full text of the new cover letter.'),
     }),
     execute: async ({ newText }) => {
-      const { data, error } = await supabaseClient
+      serviceRoleGate();
+      const { data, error } = await adminSupabase
         .from('cover_letters')
         .upsert(
           {
@@ -356,7 +372,8 @@ export async function POST(req: Request) {
       newBullets: z.string().describe('The new bullet text, one entry per line.'),
     }),
     execute: async ({ experienceId, newBullets }) => {
-      const { data: resume, error: resumeError } = await supabaseClient
+      serviceRoleGate();
+      const { data: resume, error: resumeError } = await adminSupabase
         .from('resumes')
         .select('id, experience')
         .eq('user_id', userId)
@@ -384,7 +401,7 @@ export async function POST(req: Request) {
             : entry
       ) as Array<Record<string, unknown>>;
 
-      const { error: updateError } = await supabaseClient
+      const { error: updateError } = await adminSupabase
         .from('resumes')
         .update({
           experience: updatedExperience,
@@ -417,6 +434,7 @@ export async function POST(req: Request) {
       ),
     }),
     execute: async ({ updates }) => {
+      serviceRoleGate();
       const { data: resume, error: resumeError } = await adminSupabase
         .from('resumes')
         .select('id, resume_title, summary, skills, experience')
@@ -431,13 +449,6 @@ export async function POST(req: Request) {
           resumeError
         );
         throw new Error('Failed to fetch resume: ' + resumeError.message);
-      }
-      if (!resume) {
-        console.error(
-          '[tailorCvToJob] No resume found for user:',
-          userId
-        );
-        throw new Error('No resume found for this user. Please save a CV first.');
       }
 
       if (updates.experience !== undefined && !Array.isArray(updates.experience)) {
@@ -461,7 +472,7 @@ export async function POST(req: Request) {
         throw new Error('No changes to save. Please provide specific updates.');
       }
 
-      const existingExperience = Array.isArray(resume.experience)
+      const existingExperience = Array.isArray(resume?.experience)
         ? (resume.experience as Array<Record<string, unknown>>)
         : [];
 
@@ -495,37 +506,89 @@ export async function POST(req: Request) {
           })
         : existingExperience;
 
+      const baseResume: {
+        id: string;
+        resume_title?: string | null;
+        summary?: string | null;
+        skills?: unknown;
+        experience?: unknown;
+      } = resume
+        ? {
+            id: resume.id,
+            resume_title: resume.resume_title,
+            summary: resume.summary,
+            skills: resume.skills,
+            experience: resume.experience,
+          }
+        : {
+            id: crypto.randomUUID(),
+            resume_title: 'My Tailored CV',
+            summary: '',
+            skills: [],
+            experience: [],
+          };
+
       const upsertPayload: Record<string, unknown> = {
         user_id: userId,
-        resume_title: resume.resume_title || 'My Tailored CV',
-        summary: hasSummary ? updates.summary : (resume.summary ?? ''),
+        resume_title:
+          typeof baseResume.resume_title === 'string' && baseResume.resume_title
+            ? (baseResume.resume_title as string)
+            : 'My Tailored CV',
+        summary: hasSummary ? updates.summary : ((baseResume.summary as string) ?? ''),
         skills: hasSkills
           ? updates.skills
-          : Array.isArray(resume.skills)
-            ? resume.skills
+          : Array.isArray(baseResume.skills)
+            ? (baseResume.skills as string[])
             : [],
         experience: mergedExperience,
         updated_at: new Date().toISOString(),
       };
 
       console.log(
-        '[tailorCvToJob] Upserting CV payload:',
+        '[tailorCvToJob] Writing CV payload for user:',
+        userId,
         JSON.stringify(upsertPayload, null, 2)
       );
 
-      const { data: upsertedRow, error: updateError } = await adminSupabase
-        .from('resumes')
-        .upsert(upsertPayload, { onConflict: 'user_id' })
-        .select('id, user_id, created_at, updated_at');
+      let targetResumeId = baseResume.id;
+      let updateError: Error | null = null;
+
+      if (resume) {
+        const { error: resumeUpdateError } = await adminSupabase
+          .from('resumes')
+          .update(upsertPayload)
+          .eq('id', resume.id);
+
+        if (resumeUpdateError) {
+          updateError = new Error(
+            'Failed to update resume: ' + resumeUpdateError.message
+          );
+        }
+      } else {
+        const { data: inserted, error: insertError } = await adminSupabase
+          .from('resumes')
+          .insert({
+            ...upsertPayload,
+            resume_title: 'My Tailored CV',
+          })
+          .select('id')
+          .maybeSingle();
+
+        if (insertError) {
+          updateError = new Error('Failed to create resume: ' + insertError.message);
+        } else if (inserted?.id) {
+          targetResumeId = inserted.id;
+        }
+      }
 
       if (updateError) {
-        console.error('[tailorCvToJob] Supabase upsert error:', updateError);
-        throw new Error(updateError.message);
+        console.error('[tailorCvToJob] Supabase write error:', updateError);
+        throw updateError;
       }
 
       return {
         success: true,
-        resumeId: upsertedRow?.[0]?.id ?? resume.id,
+        resumeId: targetResumeId,
         updatedFields: Object.keys(updates).filter(
           (key) => updates[key as keyof typeof updates] !== undefined
         ),
@@ -533,15 +596,16 @@ export async function POST(req: Request) {
     },
   });
 
-  const fetchUserDocuments = tool({
+  const readVaultDocuments = tool({
     description:
-      'Retrieve the user\'s Career Vault documents of a given type and return their extracted text. For image documents, return a temporary, signed file URL instead.',
+      'Retrieve the user\'s Career Vault documents of a given type and return their extracted text. Read-only: the Career Vault is never modified by the AI. For image documents, return a temporary, signed file URL instead.',
     inputSchema: z.object({
       documentType: z
         .enum(['cv', 'nysc', 'passport', 'certificate'])
         .describe('The type of Career Vault document to retrieve.'),
     }),
     execute: async ({ documentType }) => {
+      serviceRoleGate();
       const { data, error } = await adminSupabase
         .from('documents')
         .select('file_name, file_type, storage_path, extracted_text')
@@ -551,7 +615,7 @@ export async function POST(req: Request) {
         .limit(10);
 
       if (error) {
-        console.error('[fetchUserDocuments] Supabase query error:', error);
+        console.error('[readVaultDocuments] Supabase query error:', error);
         throw new Error('Failed to fetch documents: ' + error.message);
       }
 
@@ -567,8 +631,8 @@ export async function POST(req: Request) {
               .from('vault')
               .createSignedUrl(doc.storage_path, 60 * 60);
 
-            if (signedError) {
-              console.error('[fetchUserDocuments] Signed URL error:', signedError);
+              if (signedError) {
+                console.error('[readVaultDocuments] Signed URL error:', signedError);
             } else {
               fileUrl = signedData?.signedUrl ?? null;
             }
@@ -592,8 +656,52 @@ export async function POST(req: Request) {
     },
   });
 
-  const systemPrompt = buildSystemPrompt(payload.context ?? {});
+  const updateJobApplication = tool({
+    description:
+      'Move or edit a job application on the user\'s tracker board. Use this when the user asks to change a job\'s status (e.g. "move Netflix to Interviewing") or add notes to a specific application. ' +
+      'Only fields that are provided are changed; omit a field to leave it unchanged.',
+    inputSchema: z.object({
+      applicationId: z.string().describe('The id of the job application to update.'),
+      status: z
+        .enum(['lead', 'applied', 'interviewing', 'offered', 'rejected'])
+        .optional()
+        .describe('The new Kanban column status.'),
+      notes: z.string().optional().describe('New notes text for the application.'),
+      company_name: z.string().optional(),
+      job_title: z.string().optional(),
+      salary_range: z.string().optional(),
+    }),
+    execute: async ({ applicationId, status, notes, company_name, job_title, salary_range }) => {
+      serviceRoleGate();
 
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (status !== undefined) patch.status = status;
+      if (notes !== undefined) patch.notes = notes;
+      if (company_name !== undefined) patch.company_name = company_name;
+      if (job_title !== undefined) patch.job_title = job_title;
+      if (salary_range !== undefined) patch.salary_range = salary_range;
+
+      const { data: updated, error } = await adminSupabase
+        .from('job_applications')
+        .update(patch)
+        .eq('id', applicationId)
+        .eq('user_id', userId)
+        .select('id, user_id, company_name, job_title, status, salary_range, notes, apply_url')
+        .maybeSingle();
+
+      if (error) {
+        console.error('[updateJobApplication] Supabase update error:', error);
+        throw new Error('Failed to update job application: ' + error.message);
+      }
+      if (!updated) {
+        throw new Error('Job application not found or does not belong to this user.');
+      }
+
+      return { success: true, application: updated };
+    },
+  });
+
+  const systemPrompt = buildSystemPrompt(payload.context ?? {});
   const sanitizeMessages = (messages: unknown[]) =>
     messages
       .map((message) => {
@@ -635,7 +743,8 @@ export async function POST(req: Request) {
           updateCoverLetter,
           updateResumeBullets,
           tailorCvToJob,
-          fetchUserDocuments,
+          updateJobApplication,
+          readVaultDocuments,
         },
       });
       return result.toUIMessageStreamResponse();

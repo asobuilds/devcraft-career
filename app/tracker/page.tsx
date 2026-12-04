@@ -640,7 +640,7 @@ export default function JobTracker() {
         title="Job Tracker Copilot"
         triggerLabel="Which job should I prioritize?"
         prompt="Based on my tracked applications, which job should I prioritize and why?"
-        context={{ page: 'tracker', applications: apps }}
+        context={{ page: 'tracker', applications: apps.map((app) => ({ ...app })) }}
         userName={userName}
         userSkills={userSkills}
         onOpenChange={setIsAiOpen}
