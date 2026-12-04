@@ -17,12 +17,10 @@ export default function UserHeader({
   showAvatarInTemplate = false,
   className = '',
 }: UserHeaderProps) {
-  console.log('UserHeader render:', { avatarUrl, coverUrl, name, showAvatarInTemplate });
-
-return (
+  return (
     <>
       {coverUrl && (
-        <div className="relative w-full h-48 sm:h-60 md:h-72 overflow-hidden ${className}">
+        <div className={`relative w-full h-48 sm:h-60 md:h-72 overflow-hidden ${className}`}>
           <img src={coverUrl} alt="Cover" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
         </div>

@@ -20,12 +20,6 @@ type PortfolioRow = {
   selected_template?: string | null;
 };
 
-type ProfileRow = {
-  full_name?: string | null;
-  avatar_url?: string | null;
-  cover_url?: string | null;
-};
-
 function renderTemplate(
   template: string | null | undefined,
   props: PortfolioTemplateProps
@@ -66,8 +60,6 @@ export default async function PublicPortfolioView({
     .eq('custom_subdomain', subdomainSlug)
     .maybeSingle();
 
-  console.log('Portfolio Query Result:', JSON.stringify(portfolioData, null, 2));
-
   if (portfolioError || !portfolioData) {
     notFound();
   }
@@ -75,14 +67,11 @@ export default async function PublicPortfolioView({
   const portfolio = portfolioData as PortfolioRow;
 
   // Fetch profile separately to avoid join issues with anon key
-  const { data: profileData, error: profileError } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('full_name, avatar_url, cover_url')
     .eq('id', portfolio.user_id)
     .maybeSingle();
-
-  console.log('Profile Query Result:', JSON.stringify(profileData, null, 2));
-  console.log('Profile Error:', profileError);
 
   const developerName = profileData?.full_name || '';
   const avatarUrl = profileData?.avatar_url ?? null;

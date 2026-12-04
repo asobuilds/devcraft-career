@@ -92,8 +92,6 @@ export default function Vault() {
         .eq('id', user.id)
         .maybeSingle();
 
-      console.log('Vault profile:', profile);
-
       if (profile) {
         setAvatarUrl(profile.avatar_url ?? null);
         setCoverUrl(profile.cover_url ?? null);
