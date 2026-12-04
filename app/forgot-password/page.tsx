@@ -16,7 +16,10 @@ export default function ForgotPassword() {
     setMessage(null);
 
     try {
-      // Use hardcoded redirect path instead of window.location.origin
+      // Relative redirect path: the reset email link lands on /reset-password.
+      // NOTE: Supabase Dashboard → Authentication → URL Configuration must list
+      // the absolute form (https://<your-domain>/reset-password) as a Site URL,
+      // since Supabase prepends the configured site URL to relative redirects.
       const redirectPath = '/reset-password';
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: redirectPath,
