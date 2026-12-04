@@ -40,19 +40,26 @@ export default function Register({ searchParams }) {
       if (authError) {
         const msg = authError.message || '';
         if (msg.includes('User already registered') || msg.includes('schema cache')) {
-          setErrorMsg('Welcome back! If you already have an account, please sign in. Otherwise, try a different email.');
+          setErrorMsg('An account with this email already exists. Please sign in instead.');
         } else {
           setErrorMsg(authError.message || 'An unexpected error occurred during registration.');
         }
         return;
       }
 
-      if (data.user) {
+      const user = data && data.user;
+      const identitiesEmpty = user && (user.identities === undefined || Array.isArray(user.identities) && user.identities.length === 0);
+      if (identitiesEmpty) {
+        setErrorMsg('An account with this email already exists. Please sign in instead.');
+        return;
+      }
+
+      if (user) {
         const { error: profileError } = await supabase
           .from('profiles')
           .insert([
             {
-              id: data.user.id,
+              id: user.id,
               full_name: fullName,
               user_type: chosenType,
               updated_at: new Date().toISOString(),
