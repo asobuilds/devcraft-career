@@ -343,6 +343,7 @@ export default function JobTracker() {
       }
 
       const leads: SourcedLead[] = (result.leads || []).slice(0, 8);
+      console.log('Leads received:', leads);
 
       if (leads.length === 0) {
         setScanMessage('No new matches found this time. We will keep checking.');
@@ -365,7 +366,8 @@ export default function JobTracker() {
       const { data: inserted, error: insertError } = await supabase
         .from('job_applications')
         .insert(newRows)
-        .select();
+        .select('id, user_id, company_name, job_title, status, salary_range, apply_url, notes, description, match_score, created_at')
+        .order('created_at', { ascending: false });
 
       if (!insertError && inserted) {
         setApps((prev) => [...prev, ...(inserted as ApplicationItem[])]);
