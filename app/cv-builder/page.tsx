@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { PDFDownloadLink } from '@react-pdf/renderer';
@@ -42,6 +42,20 @@ interface GuideResult {
 }
 
 export default function CVBuilder() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
+          <Loader2 size={24} className="animate-spin text-indigo-400" />
+        </div>
+      }
+    >
+      <CVBuilderBody />
+    </Suspense>
+  );
+}
+
+function CVBuilderBody() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pipelineJobId = searchParams.get('jobId');
