@@ -315,26 +315,21 @@ export async function POST(req: Request) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const hasServiceRole = Boolean(supabaseUrl && serviceRoleKey);
-  if (!hasServiceRole) {
-    console.warn('[AI Assistant] Missing Supabase service role key — database write tools are disabled.');
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error(
+      '[AI Assistant] Missing Supabase service role configuration. ' +
+        (supabaseUrl ? '' : 'NEXT_PUBLIC_SUPABASE_URL is set, but ') +
+        'SUPABASE_SERVICE_ROLE_KEY is required for the AI to write to the database.'
+    );
+    return Response.json(
+      { error: 'Server is missing Supabase service role credentials.' },
+      { status: 500 }
+    );
   }
 
-  const adminSupabase = createClient(
-    supabaseUrl ?? '',
-    serviceRoleKey ?? '',
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }
-  );
-
-  const serviceRoleGate = () => {
-    if (!hasServiceRole) {
-      throw new Error(
-        'Database writes are unavailable: the server is missing SUPABASE_SERVICE_ROLE_KEY. Use email/password features manually for now.'
-      );
-    }
-  };
+  const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   const updateCoverLetter = tool({
     description:
@@ -343,7 +338,6 @@ export async function POST(req: Request) {
       newText: z.string().describe('The full text of the new cover letter.'),
     }),
     execute: async ({ newText }) => {
-      serviceRoleGate();
       const { data, error } = await adminSupabase
         .from('cover_letters')
         .upsert(
@@ -372,7 +366,6 @@ export async function POST(req: Request) {
       newBullets: z.string().describe('The new bullet text, one entry per line.'),
     }),
     execute: async ({ experienceId, newBullets }) => {
-      serviceRoleGate();
       const { data: resume, error: resumeError } = await adminSupabase
         .from('resumes')
         .select('id, experience')
@@ -434,7 +427,6 @@ export async function POST(req: Request) {
       ),
     }),
     execute: async ({ updates }) => {
-      serviceRoleGate();
       const { data: resume, error: resumeError } = await adminSupabase
         .from('resumes')
         .select('id, resume_title, summary, skills, experience')
@@ -605,7 +597,6 @@ export async function POST(req: Request) {
         .describe('The type of Career Vault document to retrieve.'),
     }),
     execute: async ({ documentType }) => {
-      serviceRoleGate();
       const { data, error } = await adminSupabase
         .from('documents')
         .select('file_name, file_type, storage_path, extracted_text')
@@ -672,7 +663,6 @@ export async function POST(req: Request) {
       salary_range: z.string().optional(),
     }),
     execute: async ({ applicationId, status, notes, company_name, job_title, salary_range }) => {
-      serviceRoleGate();
 
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (status !== undefined) patch.status = status;
