@@ -86,7 +86,7 @@ export default function HomeLandingPage() {
 
       <section
         id="hero"
-        className="relative isolate overflow-hidden scroll-mt-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black"
+        className="relative isolate overflow-hidden scroll-mt-10 h-[70vh] md:h-auto bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black"
       >
         <div className="absolute inset-0 z-0">
           <Image
@@ -94,12 +94,12 @@ export default function HomeLandingPage() {
             alt="Nigerian professionals"
             fill
             sizes="100vw"
-            className="object-cover object-[center_20%] md:object-center scale-100 md:scale-100"
+            className="object-cover object-[25%_center] md:object-center scale-100 md:scale-100"
             preload
           />
           {/* The Overlay: Crucial for text readability */}
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent md:bg-gradient-to-l md:from-transparent md:via-slate-950/80 md:to-slate-950" />
-          <div className="absolute inset-0 bg-slate-950/60 md:bg-slate-950/40" /> {/* Stronger darkening on mobile */}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/70 to-transparent md:bg-slate-950/40" /> {/* Stronger mobile darkening */}
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-950" />
         </div>
 
