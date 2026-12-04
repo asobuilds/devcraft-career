@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { ArrowLeft, Printer, Plus, Trash2, Loader2, Download, Layers, Sparkles, Briefcase, Eye, X, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -43,6 +43,8 @@ interface GuideResult {
 
 export default function CVBuilder() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const pipelineJobId = searchParams.get('jobId');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export default function CVBuilder() {
   const [theme, setTheme] = useState<string>('modern-indigo');
   const [activeView, setActiveView] = useState<'preview' | 'jobs'>('preview');
   const [jobDescription, setJobDescription] = useState('');
+  const [targetJobLabel, setTargetJobLabel] = useState<string | null>(null);
   const [isMockData, setIsMockData] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -113,11 +116,109 @@ export default function CVBuilder() {
     fetchData();
   }, [router]);
 
+  // Pipeline bridge: arrive from /tracker via ?jobId= with the job payload in localStorage
+  useEffect(() => {
+    if (!pipelineJobId) return;
+
+    let jobDescriptionText = '';
+    let jobLabel = '';
+    try {
+      const stored = localStorage.getItem('devcraft_tailor_job');
+      if (stored) {
+        const parsed = JSON.parse(stored) as {
+          jobId?: string;
+          company?: string;
+          title?: string;
+          description?: string;
+        };
+        if (parsed.jobId === pipelineJobId) {
+          jobDescriptionText = parsed.description || '';
+          jobLabel = [parsed.company, parsed.title].filter(Boolean).join(' — ');
+        }
+      }
+    } catch {
+      // fall back to the database row below
+    }
+
+    const loadFromDatabase = async () => {
+      if (jobDescriptionText) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: row } = await supabase
+        .from('job_applications')
+        .select('company_name, job_title, description')
+        .eq('id', pipelineJobId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (row) {
+        jobDescriptionText = row.description || '';
+        jobLabel = [row.company_name, row.job_title].filter(Boolean).join(' — ');
+      }
+    };
+
+    let cancelled = false;
+    const boot = async () => {
+      await loadFromDatabase();
+      if (cancelled || !jobDescriptionText) return;
+      setJobDescription(jobDescriptionText);
+      setTargetJobLabel(jobLabel || null);
+      setActiveView('preview');
+      setIsAiOpen(true);
+      setToast({
+        type: 'info',
+        message: 'Job description loaded from your tracker. The AI copilot is tailoring your CV now.',
+      });
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token || '';
+        if (!token) return;
+        await fetch('/api/assistant', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            messages: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    type: 'text',
+                    text: `Tailor my CV for this job right now and save it to my database:\n${jobDescriptionText}`,
+                  },
+                ],
+              },
+            ],
+            context: {
+              page: 'cv-builder',
+              jobDescription: jobDescriptionText,
+            },
+          }),
+        });
+      } catch {
+        // the copilot panel is open; the user can re-run tailoring manually
+      }
+    };
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, [pipelineJobId, router]);
+
+  const handleReturnToTracker = () => {
+    try {
+      localStorage.removeItem('devcraft_tailor_job');
+    } catch {
+      // ignore
+    }
+    router.push('/tracker');
+  };
+
   useEffect(() => {
     const handleAiUpdate = async (event: Event) => {
       const detail = (event as CustomEvent<{ toolNames?: string[] }>).detail;
       if (!detail?.toolNames?.includes('tailorCvToJob')) return;
-
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -385,6 +486,14 @@ export default function CVBuilder() {
         </div>
 
         <div className="flex items-center gap-3">
+          {pipelineJobId ? (
+            <button
+              onClick={handleReturnToTracker}
+              className="inline-flex items-center gap-2 px-3.5 py-2 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 rounded-xl text-xs font-semibold hover:bg-emerald-500/20"
+            >
+              <ArrowLeft size={14} /> Return to Tracker
+            </button>
+          ) : null}
             <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 text-xs">
               <Layers size={12} className="text-slate-500 mr-2" />
               <select
@@ -450,7 +559,21 @@ export default function CVBuilder() {
             </button>
 
             <div className="rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-orange-300">🎯 Tailor to a Specific Job</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-orange-300">
+                  {targetJobLabel
+                    ? `🎯 Tailoring for: ${targetJobLabel}`
+                    : '🎯 Tailor to a Specific Job'}
+                </h3>
+                {targetJobLabel ? (
+                  <button
+                    onClick={() => setTargetJobLabel(null)}
+                    className="text-[10px] font-semibold text-slate-500 hover:text-slate-300"
+                  >
+                    Clear target
+                  </button>
+                ) : null}
+              </div>
               <textarea
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}

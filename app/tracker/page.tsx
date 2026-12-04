@@ -16,6 +16,8 @@ interface ApplicationItem {
   salary_range?: string;
   apply_url?: string;
   notes?: string;
+  description?: string;
+  match_score?: number;
   created_at?: string;
 }
 
@@ -42,6 +44,7 @@ interface SourcedLead {
   salary?: string;
   url?: string;
   source?: string;
+  description?: string;
   matchScore?: number;
 }
 
@@ -269,6 +272,24 @@ export default function JobTracker() {
     }
   };
 
+  const handleTailorCv = (card: ApplicationItem) => {
+    try {
+      localStorage.setItem(
+        'devcraft_tailor_job',
+        JSON.stringify({
+          jobId: card.id,
+          company: card.company_name,
+          title: card.job_title,
+          description: card.description || '',
+          matchScore: card.match_score ?? null,
+        })
+      );
+    } catch {
+      // localStorage unavailable — the CV builder falls back to its own state
+    }
+    router.push('/cv-builder?jobId=' + encodeURIComponent(card.id));
+  };
+
   const handleDeleteApplication = async (id: string) => {    const originalApps = [...apps];
     setApps(apps.filter(a => a.id !== id));
 
@@ -336,6 +357,8 @@ export default function JobTracker() {
         status: 'lead' as const,
         salary_range: job.salary || 'Not listed',
         apply_url: job.url,
+        description: job.description || '',
+        match_score: typeof job.matchScore === 'number' ? job.matchScore : null,
         notes: 'Sourced from ' + job.source + ' (' + job.matchScore + '% match).',
       }));
 
@@ -605,6 +628,19 @@ export default function JobTracker() {
                                   <p className="font-mono text-[10px] text-slate-500">
                                     {card.salary_range}
                                   </p>
+                                ) : null}
+                                {card.match_score != null ? (
+                                  <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                                    {card.match_score}% match
+                                  </span>
+                                ) : null}
+                                {card.description ? (
+                                  <button
+                                    onClick={() => handleTailorCv(card)}
+                                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 py-2 text-[10px] font-semibold text-indigo-300 transition-colors hover:bg-indigo-500/20"
+                                  >
+                                    <Sparkles size={11} /> Tailor CV for this job
+                                  </button>
                                 ) : null}
                                 {column.key === 'lead' && card.apply_url ? (
                                   <button

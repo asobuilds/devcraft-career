@@ -37,7 +37,18 @@ export async function POST(request) {
       minScore: 10,
     });
 
-    return NextResponse.json({ success: true, leads: jobs }, { status: 200 });
+    const leads = jobs.map((job) => ({
+      source: job.source || 'Unknown',
+      company: job.company || 'Unknown',
+      title: job.title || 'Untitled Role',
+      location: job.location || '',
+      url: job.url || null,
+      salary: job.salary || null,
+      description: job.description || '',
+      matchScore: typeof job.matchScore === 'number' ? job.matchScore : 0,
+    }));
+
+    return NextResponse.json({ success: true, leads, count: leads.length }, { status: 200 });
   } catch (error) {
     return NextResponse.json({ error: 'Lead sourcing failed: ' + error.message }, { status: 500 });
   }

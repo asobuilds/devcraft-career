@@ -13,6 +13,7 @@ const TOOL_SUCCESS_MESSAGES: Record<string, string> = {
   updateResumeBullets: '✅ Resume bullets updated in the database.',
   tailorCvToJob: '✅ CV tailored and saved to the database.',
   updateJobApplication: '✅ Tracker application updated in the database.',
+  moveJobToColumn: '✅ Tracker application moved to the new column.',
 };
 
 const MARKDOWN_STYLES =

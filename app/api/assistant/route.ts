@@ -103,7 +103,7 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
       'The user can see every application card on their board, grouped by status: Wishlist (lead), Applied, Interviewing, Offer, and Rejected.',
       'Use the tracked applications below to give specific, prioritized advice. Reference companies and roles by name, mention which column each is in, and recommend concrete next moves such as following up, preparing for an interview, or moving stale applications to Rejected.',
       'Prioritize active opportunities (Interviewing and Offer) over stale Wishlist or Applied entries.',
-      'When the user asks to move an application to a different column or update its details, call `updateJobApplication` with the exact application id and the new status (lead, applied, interviewing, offered, or rejected).'
+      'When the user asks to move an application to a different column or update its details, call `moveJobToColumn` with the exact application id and the new status (lead, applied, interviewing, offered, or rejected). Confirm the move in your reply.'
     );
   } else {
     sections.push(
@@ -131,7 +131,7 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     '- Use `updateCoverLetter` to save a new cover letter draft to the cover_letters table.',
     '- Use `updateResumeBullets` to update the bullet points of a specific experience entry in the user\'s latest resume.',
     '- Use `tailorCvToJob` to write, update, or delete parts of the user\'s CV (summary, skills, and experience) in the database. Pass a `jobDescription` and an `updates` object with only the fields to change; providing `experience` replaces the full list.',
-    '- Use `updateJobApplication` to move or edit a job application on the tracker board (status, notes, company, title, salary). Always pass the exact `applicationId`.',
+    '- Use `moveJobToColumn` to move a job application between tracker columns or edit its details (status, notes, company, title, salary). Always pass the exact `applicationId` and confirm the move to the user.',
     'Always confirm in your response which tool you used and what was saved.',
   );
 
@@ -207,7 +207,7 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
       return `${index + 1}. ${parts.join(' — ')}`;
     });
     sections.push(
-      `Job applications currently tracked (the "id:" value is the applicationId for the updateJobApplication tool):\n${summarized.join('\n')}`
+      `Job applications currently tracked (the "id:" value is the applicationId for the moveJobToColumn tool):\n${summarized.join('\n')}`
     );
   } else if (context.page === 'cv-builder') {
     sections.push(
@@ -647,7 +647,7 @@ export async function POST(req: Request) {
     },
   });
 
-  const updateJobApplication = tool({
+  const moveJobToColumn = tool({
     description:
       'Move or edit a job application on the user\'s tracker board. Use this when the user asks to change a job\'s status (e.g. "move Netflix to Interviewing") or add notes to a specific application. ' +
       'Only fields that are provided are changed; omit a field to leave it unchanged.',
@@ -680,7 +680,7 @@ export async function POST(req: Request) {
         .maybeSingle();
 
       if (error) {
-        console.error('[updateJobApplication] Supabase update error:', error);
+        console.error('[moveJobToColumn] Supabase update error:', error);
         throw new Error('Failed to update job application: ' + error.message);
       }
       if (!updated) {
@@ -733,7 +733,7 @@ export async function POST(req: Request) {
           updateCoverLetter,
           updateResumeBullets,
           tailorCvToJob,
-          updateJobApplication,
+          moveJobToColumn,
           readVaultDocuments,
         },
       });
