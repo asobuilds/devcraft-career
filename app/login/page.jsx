@@ -64,23 +64,7 @@ export default function Login() {
   };
 
   const handleSocialSignIn = async (provider) => { // FIXED: Stripped out strict literal type annotation
-    try {
-      let redirectTo = '/dashboard';
-      try {
-        const kw = localStorage.getItem('devcraft_demo_keyword');
-        if (kw) {
-          localStorage.removeItem('devcraft_demo_keyword');
-          redirectTo = '/cv-builder?target=' + encodeURIComponent(kw);
-        }
-      } catch (_) {}
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo }
-      });
-      if (error) throw error;
-    } catch (err) { // FIXED: Stripped out explicit : any type parameter annotation
-      alert('OAuth integration error: ' + err.message);
-    }
+    alert('Google Login is coming soon. Please use email/password for now.');
   };
 
   if (initializing) {
@@ -116,7 +100,7 @@ export default function Login() {
           <button type="button" onClick={() => handleSocialSignIn('github')} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-900 transition-all">
             <Code2 size={14} className="text-indigo-400" /> GitHub
           </button>
-          <button type="button" onClick={() => handleSocialSignIn('google')} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-900 transition-all">
+          <button type="button" onClick={(e) => { e.preventDefault(); handleSocialSignIn('google'); }} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-900 transition-all">
             <Globe size={14} className="text-purple-400" /> Google
           </button>
         </div>

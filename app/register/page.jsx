@@ -117,14 +117,20 @@ export default function Register({ searchParams }) {
         <div className="space-y-3 mb-6">
           <button
             type="button"
-            onClick={() => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/register' } })}
+            onClick={(e) => {
+              e.preventDefault();
+              alert('Google Login is coming soon. Please use email/password for now.');
+            }}
             className="w-full font-medium text-sm text-white py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/10"
           >
             <Globe size={16} className="text-purple-200" /> Continue with Google
           </button>
           <button
             type="button"
-            onClick={() => supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.origin + '/register' } })}
+            onClick={(e) => {
+              e.preventDefault();
+              alert('GitHub Login is coming soon. Please use email/password for now.');
+            }}
             className="w-full font-medium text-sm text-white py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 shadow-purple-600/10"
           >
             <Code2 size={16} className="text-indigo-200" /> Continue with GitHub
