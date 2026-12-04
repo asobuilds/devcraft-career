@@ -93,12 +93,13 @@ export default function HomeLandingPage() {
             src="/landing-hero.jpg"
             alt="Nigerian professionals"
             fill
-            className="object-cover object-center"
+            sizes="100vw"
+            className="object-cover object-[center_20%] md:object-center scale-100 md:scale-100"
             preload
           />
           {/* The Overlay: Crucial for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent" />
-          <div className="absolute inset-0 bg-slate-950/40" /> {/* Extra darkening for mobile */}
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent md:bg-gradient-to-l md:from-transparent md:via-slate-950/80 md:to-slate-950" />
+          <div className="absolute inset-0 bg-slate-950/60 md:bg-slate-950/40" /> {/* Stronger darkening on mobile */}
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-950" />
         </div>
 
