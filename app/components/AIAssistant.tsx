@@ -137,11 +137,14 @@ export default function AIAssistant({
       router.refresh();
       window.dispatchEvent(
         new CustomEvent('ai-data-updated', {
-          detail: { toolNames: Array.from(updatedToolNames) },
+          detail: {
+            toolNames: Array.from(updatedToolNames),
+            page: context.page,
+          },
         })
       );
     }
-  }, [messages, router]);
+  }, [messages, router, context.page]);
 
   const send = async (text: string) => {
     const { data: { session } } = await supabase.auth.getSession();

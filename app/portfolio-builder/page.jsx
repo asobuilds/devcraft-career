@@ -109,6 +109,7 @@ export default function PortfolioBuilder() {
   const [themeMode, setThemeMode] = useState('dark');
   const [accentColor, setAccentColor] = useState('#6366f1');
   const [layout, setLayout] = useState('single');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const fetchPortfolioData = async () => {
@@ -187,7 +188,18 @@ export default function PortfolioBuilder() {
     };
 
     fetchPortfolioData();
-  }, [router]);
+  }, [router, refreshKey]);
+
+  useEffect(() => {
+    const handleAiUpdate = (event) => {
+      const page = event?.detail?.page;
+      if (page && page !== 'portfolio-builder') return;
+      setRefreshKey((value) => value + 1);
+    };
+
+    window.addEventListener('ai-data-updated', handleAiUpdate);
+    return () => window.removeEventListener('ai-data-updated', handleAiUpdate);
+  }, []);
 
   const handleContactChange = (field, value) => {
     setContact((current) => ({ ...current, [field]: value }));
