@@ -2,9 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { DefaultChatTransport, getToolName, isToolUIPart } from 'ai';
-import { Bot, Loader2, Send, Sparkles, X, CheckCircle2 } from 'lucide-react';
+import { Bot, Loader2, Send, Sparkles, X, CheckCircle2, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import ReactMarkdown from 'react-markdown';
 
@@ -43,11 +43,16 @@ export default function AIAssistant({
   inline = false,
 }: AIAssistantProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [internalOpen, setInternalOpen] = useState(false);
   const [input, setInput] = useState('');
   const [notice, setNotice] = useState('');
+  const [hydrated, setHydrated] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const processedToolCalls = useRef<Set<string>>(new Set());
+
+  const pageSlug = (pathname || '/').replace(/^\//, '').replace(/\//g, '-') || 'home';
+  const sessionKey = `${pageSlug}-ai-session`;
 
   const open = forceOpen ?? internalOpen;
 
@@ -65,9 +70,48 @@ export default function AIAssistant({
       })
   );
 
-  const { messages, sendMessage, status, error } = useChat({ transport });
+  const { messages, sendMessage, setMessages, status, error, stop } = useChat({
+    transport,
+    onFinish: ({ messages: finishedMessages, isAbort }) => {
+      if (isAbort) return;
+      try {
+        localStorage.setItem(sessionKey, JSON.stringify(finishedMessages));
+      } catch {
+        // localStorage unavailable — history simply won't persist
+      }
+    },
+  });
 
   const isBusy = status === 'submitted' || status === 'streaming';
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(sessionKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+        }
+      } else {
+        setMessages([]);
+      }
+    } catch {
+      // Corrupt or unavailable storage — start with an empty conversation
+    } finally {
+      setHydrated(true);
+    }
+  }, [sessionKey, setMessages]);
+
+  const handleNewSession = () => {
+    stop();
+    setMessages([]);
+    try {
+      localStorage.removeItem(sessionKey);
+    } catch {
+      // localStorage unavailable — nothing to clear
+    }
+    setNotice('');
+  };
 
   useEffect(() => {
     if (open && scrollRef.current) {
@@ -129,7 +173,7 @@ export default function AIAssistant({
       setInternalOpen(true);
       onOpenChange?.(true);
     }
-    if (messages.length === 0) {
+    if (hydrated && messages.length === 0) {
       void send(prompt);
     }
   };
@@ -184,17 +228,29 @@ export default function AIAssistant({
               <p className="text-[10px] text-slate-500">Context-aware assistant</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setInternalOpen(false);
-              onOpenChange?.(false);
-            }}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            aria-label="Close assistant"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleNewSession}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              aria-label="Start a new session"
+              title="New Session"
+            >
+              <RefreshCw size={13} />
+              New Session
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setInternalOpen(false);
+                onOpenChange?.(false);
+              }}
+              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              aria-label="Close assistant"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4">
