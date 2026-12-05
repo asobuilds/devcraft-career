@@ -134,7 +134,8 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     );
   } else if (context.page === 'portfolio-builder') {
     sections.push(
-      'You are a Senior Frontend Engineer and Design Critic. Your goal is to help the user build a world-class portfolio. Review their `about_me`, `projects`, and `theme_settings` (passed as context). Suggest improvements to layout (e.g., grid vs list), color contrast, and project descriptions. Be specific and actionable.'
+      'You are a Senior Frontend Engineer and Design Critic. Your goal is to help the user build a world-class portfolio. Review their `about_me`, `projects`, and `theme_settings` (passed as context). Suggest improvements to layout (e.g., grid vs list), color contrast, and project descriptions. Be specific and actionable.',
+      'When the user asks you to save, apply, or make changes to the portfolio, call the `updatePortfolio` tool with the exact fields to write (about_me, projects, contact_links, theme_settings, title, tools). Do not claim an update was saved unless the tool succeeded.'
     );
   } else {
     sections.push(
@@ -162,6 +163,7 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
     '- Use `updateCoverLetter` to save a new cover letter draft to the cover_letters table.',
     '- Use `updateResumeBullets` to update the bullet points of a specific experience entry in the user\'s latest resume.',
     '- Use `tailorCvToJob` to write, update, or delete parts of the user\'s CV (summary, skills, and experience) in the database. Pass a `jobDescription` and an `updates` object with only the fields to change; providing `experience` replaces the full list.',
+    '- Use `updatePortfolio` to actually write portfolio changes (about_me, projects, contact_links, theme_settings, title, tools) to the portfolios table. Pass only the fields to change; providing `projects` replaces the full list.',
     '- Use `moveJobToColumn` to move a job application between tracker columns or edit its details (status, notes, company, title, salary). Always pass the exact `applicationId` and confirm the move to the user.',
     'Always confirm in your response which tool you used and what was saved.',
   );
@@ -647,6 +649,137 @@ export async function POST(req: Request) {
     },
   });
 
+  const updatePortfolio = tool({
+    description:
+      'Write, update, or replace parts of the user\'s portfolio in the portfolios table. Use this when the user asks to save, apply, or change their portfolio content. ' +
+      'Only fields that are provided are changed; omit a field to leave it unchanged. Providing `projects` replaces the full project list.',
+    inputSchema: z.object({
+      title: z.string().optional().describe('The portfolio title.'),
+      about_me: z
+        .string()
+        .optional()
+        .describe('The portfolio About Me / bio text.'),
+      projects: z
+        .array(portfolioProjectSchema)
+        .optional()
+        .describe(
+          'The full list of projects to save. Replaces the existing list.'
+        ),
+      contact_links: z
+        .object({
+          email: z.string().nullish(),
+          linkedin: z.string().nullish(),
+          github: z.string().nullish(),
+          twitter: z.string().nullish(),
+          website: z.string().nullish(),
+        })
+        .partial()
+        .optional()
+        .describe('Contact links to save.'),
+      theme_settings: themeSettingsSchema
+        .optional()
+        .describe(
+          'Theme settings with mode (dark/light), accent_color, and layout (single/multi).'
+        ),
+      tools: z
+        .array(z.string())
+        .optional()
+        .describe('The full list of tools/technologies to save.'),
+    }),
+    execute: async ({
+      title,
+      about_me,
+      projects,
+      contact_links,
+      theme_settings,
+      tools,
+    }) => {
+      const payload: Record<string, unknown> = {
+        user_id: userId,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (title !== undefined) {
+        payload.title = title;
+      }
+
+      if (about_me !== undefined) {
+        payload.about_me = about_me;
+        payload.bio = about_me;
+      }
+
+      if (projects !== undefined) {
+        payload.projects = projects.map((project) => ({
+          title: project.title ?? '',
+          description: project.description ?? '',
+          tech_stack: project.tech_stack ?? project.techStack ?? '',
+          github_url: project.github_url ?? project.githubUrl ?? '',
+          live_url: project.live_url ?? project.liveUrl ?? '',
+          image_url: project.image_url ?? project.imageUrl ?? '',
+        }));
+      }
+
+      if (contact_links !== undefined) {
+        payload.contact_links = Object.fromEntries(
+          Object.entries(contact_links).filter(
+            ([, value]) => value !== undefined
+          )
+        );
+      }
+
+      if (theme_settings !== undefined) {
+        const theme: Record<string, unknown> = {};
+        if (theme_settings.mode !== undefined) {
+          theme.mode = theme_settings.mode;
+        }
+        const accent =
+          theme_settings.accent_color ?? theme_settings.accentColor;
+        if (accent !== undefined) {
+          theme.accent_color = accent;
+        }
+        if (theme_settings.layout !== undefined) {
+          theme.layout = theme_settings.layout;
+        }
+        payload.theme_settings = theme;
+      }
+
+      if (tools !== undefined) {
+        payload.tools = tools;
+      }
+
+      if (Object.keys(payload).length <= 2) {
+        throw new Error(
+          'No portfolio changes to save. Please provide specific fields to update.'
+        );
+      }
+
+      console.log(
+        '[updatePortfolio] Writing portfolio payload for user:',
+        userId,
+        JSON.stringify(payload, null, 2)
+      );
+
+      const { data, error } = await adminSupabase
+        .from('portfolios')
+        .upsert(payload, { onConflict: 'user_id' })
+        .select();
+
+      console.log('Portfolio upsert result:', data, error);
+
+      if (error) {
+        throw new Error('Failed to update portfolio: ' + error.message);
+      }
+
+      return {
+        success: true,
+        portfolio: data?.[0] ?? null,
+        updatedFields: Object.keys(payload).filter(
+          (key) => key !== 'user_id' && key !== 'updated_at'
+        ),
+      };
+    },
+  });
+
   const readVaultDocuments = tool({
     description:
       'Retrieve the user\'s Career Vault documents of a given type and return their extracted text. Read-only: the Career Vault is never modified by the AI. For image documents, return a temporary, signed file URL instead.',
@@ -792,6 +925,7 @@ export async function POST(req: Request) {
           updateCoverLetter,
           updateResumeBullets,
           tailorCvToJob,
+          updatePortfolio,
           moveJobToColumn,
           readVaultDocuments,
         },
