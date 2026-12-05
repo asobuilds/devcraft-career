@@ -71,9 +71,10 @@ export default function AIAssistant({
   );
 
   const { messages, sendMessage, setMessages, status, error, stop } = useChat({
+    id: sessionKey,
     transport,
     onFinish: ({ messages: finishedMessages, isAbort }) => {
-      if (isAbort) return;
+      if (isAbort || finishedMessages.length === 0) return;
       try {
         localStorage.setItem(sessionKey, JSON.stringify(finishedMessages));
       } catch {
