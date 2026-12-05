@@ -7,6 +7,9 @@ import PortfolioCreative from '@/app/p/components/PortfolioCreative';
 import UserHeader from '@/app/components/UserHeader';
 import type {
   PortfolioProject,
+  PortfolioContact,
+  PortfolioExperience,
+  PortfolioAppearance,
   PortfolioTemplateProps,
 } from '@/app/p/components/types';
 
@@ -14,11 +17,35 @@ type PortfolioRow = {
   user_id: string;
   title?: string | null;
   bio?: string | null;
+  about_me?: string | null;
   tech_stack?: string | string[] | null;
+  tools?: string[] | null;
   projects?: PortfolioProject[] | null;
   custom_subdomain?: string | null;
   selected_template?: string | null;
+  contact_links?: PortfolioContact | null;
+  experience?: PortfolioExperience[] | null;
+  appearance?: PortfolioAppearance | null;
+  theme_settings?: {
+    mode?: 'dark' | 'light';
+    accent_color?: string;
+    layout?: 'single' | 'multi';
+  } | null;
 };
+
+function normalizeProjects(projects: PortfolioRow['projects']): PortfolioProject[] {
+  if (!Array.isArray(projects)) return [];
+
+  return projects.map((project) => ({
+    id: project.id,
+    title: project.title,
+    description: project.description,
+    languages: project.tech_stack || project.languages || project.techStack,
+    repoUrl: project.github_url || project.repoUrl,
+    liveUrl: project.live_url || project.liveUrl,
+    imageUrl: project.image_url || project.imageUrl,
+  }));
+}
 
 function renderTemplate(
   template: string | null | undefined,
@@ -77,6 +104,17 @@ export default async function PublicPortfolioView({
   const avatarUrl = profileData?.avatar_url ?? null;
   const coverUrl = profileData?.cover_url ?? null;
 
+  const appearance: PortfolioAppearance = {
+    themeMode:
+      portfolio.theme_settings?.mode || portfolio.appearance?.themeMode || undefined,
+    accentColor:
+      portfolio.theme_settings?.accent_color ||
+      portfolio.appearance?.accentColor ||
+      undefined,
+    layout:
+      portfolio.theme_settings?.layout || portfolio.appearance?.layout || undefined,
+  };
+
   return (
     <main className="min-h-screen">
       <UserHeader
@@ -87,11 +125,17 @@ export default async function PublicPortfolioView({
       {renderTemplate(portfolio.selected_template, {
         name: developerName || 'DevCraft Engineer',
         title: portfolio.title,
-        bio: portfolio.bio,
-        techStack: portfolio.tech_stack ?? [],
-        projects: portfolio.projects ?? [],
+        bio: portfolio.about_me || portfolio.bio,
+        techStack:
+          portfolio.tools && portfolio.tools.length > 0
+            ? portfolio.tools
+            : portfolio.tech_stack ?? [],
+        projects: normalizeProjects(portfolio.projects),
         subdomain: portfolio.custom_subdomain || subdomainSlug,
         avatarUrl,
+        contact: portfolio.contact_links ?? null,
+        experience: portfolio.experience ?? [],
+        appearance,
       })}
     </main>
   );

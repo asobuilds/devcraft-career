@@ -5,6 +5,33 @@ export type PortfolioProject = {
   liveUrl?: string;
   repoUrl?: string;
   languages?: string;
+  techStack?: string;
+  imageUrl?: string;
+  tech_stack?: string;
+  github_url?: string;
+  live_url?: string;
+  image_url?: string;
+};
+
+export type PortfolioExperience = {
+  id?: string;
+  company?: string;
+  role?: string;
+  dates?: string;
+  bullets?: string;
+};
+
+export type PortfolioContact = {
+  email?: string;
+  linkedin?: string;
+  github?: string;
+  twitter?: string;
+};
+
+export type PortfolioAppearance = {
+  themeMode?: 'dark' | 'light';
+  accentColor?: string;
+  layout?: 'single' | 'multi';
 };
 
 export type PortfolioTemplateProps = {
@@ -15,6 +42,9 @@ export type PortfolioTemplateProps = {
   projects?: PortfolioProject[] | null;
   subdomain?: string | null;
   avatarUrl?: string | null;
+  contact?: PortfolioContact | null;
+  experience?: PortfolioExperience[] | null;
+  appearance?: PortfolioAppearance | null;
 };
 
 export function parseTechStack(

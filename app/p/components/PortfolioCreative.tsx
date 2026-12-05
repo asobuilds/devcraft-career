@@ -9,24 +9,60 @@ export default function PortfolioCreative({
   projects,
   subdomain,
   avatarUrl,
+  contact,
+  experience,
+  appearance,
 }: PortfolioTemplateProps) {
   const stack = parseTechStack(techStack);
   const visibleProjects = (projects ?? []).filter((project) => project.title);
+  const visibleExperience = (experience ?? []).filter(
+    (item) => item.company || item.role
+  );
+
+  const isDark = appearance?.themeMode === 'dark';
+  const accent = appearance?.accentColor || '#ff4d00';
+  const isMulti = appearance?.layout === 'multi';
+
+  const foreground = isDark ? '#fff7ed' : '#171412';
+  const mutedColor = isDark ? 'rgba(255,247,237,0.5)' : 'rgba(23,20,18,0.5)';
+  const bodyColor = isDark ? 'rgba(255,247,237,0.75)' : 'rgba(23,20,18,0.75)';
+
+  const contactLinks: { label: string; href: string }[] = [
+    ...(contact?.email ? [{ label: 'Email', href: `mailto:${contact.email}` }] : []),
+    ...(contact?.linkedin ? [{ label: 'LinkedIn', href: contact.linkedin }] : []),
+    ...(contact?.github ? [{ label: 'GitHub', href: contact.github }] : []),
+    ...(contact?.twitter ? [{ label: 'Twitter', href: contact.twitter }] : []),
+  ];
 
   return (
-    <div className="min-h-screen w-full bg-[#fff7ed] text-[#171412]">
+    <div
+      className={`min-h-screen w-full ${isDark ? 'bg-[#171412] text-[#fff7ed]' : 'bg-[#fff7ed] text-[#171412]'}`}
+    >
       <div className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#ff4d00] opacity-20 blur-3xl" />
+        <div
+          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full opacity-20 blur-3xl"
+          style={{ backgroundColor: accent }}
+        />
         <div className="pointer-events-none absolute -left-32 top-1/2 h-96 w-96 rounded-full bg-[#7c3aed] opacity-10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-5xl px-6 py-16 sm:px-10 md:py-24">
+        <div
+          className={`relative mx-auto px-6 py-16 sm:px-10 md:py-24 ${
+            isMulti ? 'max-w-6xl' : 'max-w-5xl'
+          }`}
+        >
           <header className="space-y-6">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full bg-[#ff4d00] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
+              <span
+                className="rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white"
+                style={{ backgroundColor: accent }}
+              >
                 Portfolio
               </span>
               {subdomain && (
-                <span className="rounded-full border border-[#171412]/20 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#171412]/60">
+                <span
+                  className="rounded-full border px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em]"
+                  style={{ borderColor: `${foreground}33`, color: mutedColor }}
+                >
                   {subdomain}.devcraft.com
                 </span>
               )}
@@ -37,7 +73,8 @@ export default function PortfolioCreative({
                 <img
                   src={avatarUrl}
                   alt={`${name} avatar`}
-                  className="w-20 h-20 rounded-full object-cover border-2 border-[#ff4d00] shrink-0"
+                  className="w-20 h-20 rounded-full object-cover border-2 shrink-0"
+                  style={{ borderColor: accent }}
                 />
               )}
               <div>
@@ -45,35 +82,68 @@ export default function PortfolioCreative({
                   {name || 'Your Name'}
                 </h1>
                 {title && (
-                  <p className="mt-3 max-w-2xl text-xl font-semibold text-[#ff4d00] sm:text-2xl">
+                  <p className="mt-3 max-w-2xl text-xl font-semibold sm:text-2xl" style={{ color: accent }}>
                     {title}
                   </p>
                 )}
               </div>
             </div>
+
+            {contactLinks.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {contactLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full border px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] transition-opacity hover:opacity-70"
+                    style={{ borderColor: `${foreground}33`, color: foreground }}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </header>
 
           {bio && (
-            <section className="mt-14 grid gap-6 border-t-2 border-[#171412] pt-8 md:grid-cols-[180px_1fr]">
-              <h2 className="text-xs font-black uppercase tracking-[0.3em] text-[#171412]/50">
+            <section
+              className="mt-14 grid gap-6 border-t-2 pt-8 md:grid-cols-[180px_1fr]"
+              style={{ borderColor: foreground }}
+            >
+              <h2
+                className="text-xs font-black uppercase tracking-[0.3em]"
+                style={{ color: mutedColor }}
+              >
                 About Me
               </h2>
-              <p className="max-w-3xl whitespace-pre-line text-lg font-medium leading-8 text-[#171412]/80 sm:text-xl">
+              <p
+                className="max-w-3xl whitespace-pre-line text-lg font-medium leading-8 sm:text-xl"
+                style={{ color: bodyColor }}
+              >
                 {bio}
               </p>
             </section>
           )}
 
           {stack.length > 0 && (
-            <section className="mt-12 grid gap-6 border-t-2 border-[#171412] pt-8 md:grid-cols-[180px_1fr]">
-              <h2 className="text-xs font-black uppercase tracking-[0.3em] text-[#171412]/50">
+            <section
+              className="mt-12 grid gap-6 border-t-2 pt-8 md:grid-cols-[180px_1fr]"
+              style={{ borderColor: foreground }}
+            >
+              <h2
+                className="text-xs font-black uppercase tracking-[0.3em]"
+                style={{ color: mutedColor }}
+              >
                 Toolkit
               </h2>
               <div className="flex flex-wrap gap-2">
                 {stack.map((tech) => (
                   <span
                     key={tech}
-                    className="rounded-full bg-[#171412] px-4 py-2 text-sm font-bold text-[#fff7ed]"
+                    className="rounded-full px-4 py-2 text-sm font-bold"
+                    style={{ backgroundColor: foreground, color: isDark ? '#171412' : '#fff7ed' }}
                   >
                     {tech}
                   </span>
@@ -82,37 +152,106 @@ export default function PortfolioCreative({
             </section>
           )}
 
+          {visibleExperience.length > 0 && (
+            <section
+              className="mt-12 grid gap-6 border-t-2 pt-8 md:grid-cols-[180px_1fr]"
+              style={{ borderColor: foreground }}
+            >
+              <h2
+                className="text-xs font-black uppercase tracking-[0.3em]"
+                style={{ color: mutedColor }}
+              >
+                Experience
+              </h2>
+              <div className="space-y-6">
+                {visibleExperience.map((item, index) => (
+                  <article key={item.id || index}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-xl font-black uppercase tracking-tight sm:text-2xl">
+                        {item.role || 'Role'}
+                      </h3>
+                      {item.dates && (
+                        <span
+                          className="text-xs font-bold uppercase tracking-[0.2em]"
+                          style={{ color: mutedColor }}
+                        >
+                          {item.dates}
+                        </span>
+                      )}
+                    </div>
+                    {item.company && (
+                      <p className="mt-1 text-sm font-bold uppercase tracking-[0.15em]" style={{ color: accent }}>
+                        {item.company}
+                      </p>
+                    )}
+                    {item.bullets && (
+                      <p className="mt-3 max-w-2xl text-base leading-7" style={{ color: bodyColor }}>
+                        {item.bullets}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
           {visibleProjects.length > 0 && (
             <section className="mt-16">
-              <div className="flex items-end justify-between border-b-2 border-[#171412] pb-4">
-                <h2 className="text-xs font-black uppercase tracking-[0.3em] text-[#171412]/50">
+              <div
+                className="flex items-end justify-between border-b-2 pb-4"
+                style={{ borderColor: foreground }}
+              >
+                <h2
+                  className="text-xs font-black uppercase tracking-[0.3em]"
+                  style={{ color: mutedColor }}
+                >
                   Featured Work
                 </h2>
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#171412]/40">
+                <span
+                  className="text-xs font-bold uppercase tracking-[0.2em]"
+                  style={{ color: mutedColor }}
+                >
                   {String(visibleProjects.length).padStart(2, '0')} Projects
                 </span>
               </div>
 
-              <div className="divide-y-2 divide-[#171412]/10">
+              <div
+                className={
+                  isMulti
+                    ? 'mt-2 grid gap-x-8 sm:grid-cols-2'
+                    : 'divide-y-2'
+                }
+                style={isMulti ? undefined : { borderColor: `${foreground}1a` }}
+              >
                 {visibleProjects.map((project, index) => (
                   <article
                     key={project.id || project.title || index}
-                    className="group grid gap-4 py-8 md:grid-cols-[80px_1fr_auto] md:items-start"
+                    className={`group grid gap-4 py-8 ${
+                      isMulti ? '' : 'md:grid-cols-[80px_1fr_auto] md:items-start'
+                    }`}
                   >
-                    <span className="text-3xl font-black text-[#ff4d00]">
+                    <span className="text-3xl font-black" style={{ color: accent }}>
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <div>
+                      {project.imageUrl && (
+                        <img
+                          src={project.imageUrl}
+                          alt={project.title}
+                          className="mb-4 h-40 w-full rounded-xl object-cover border"
+                          style={{ borderColor: `${foreground}33` }}
+                        />
+                      )}
                       <h3 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">
                         {project.title}
                       </h3>
-                      {project.languages && (
-                        <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-[#7c3aed]">
-                          {project.languages}
+                      {(project.techStack || project.languages) && (
+                        <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: accent }}>
+                          {project.techStack || project.languages}
                         </p>
                       )}
                       {project.description && (
-                        <p className="mt-3 max-w-2xl text-base leading-7 text-[#171412]/70">
+                        <p className="mt-3 max-w-2xl text-base leading-7" style={{ color: bodyColor }}>
                           {project.description}
                         </p>
                       )}
@@ -124,7 +263,8 @@ export default function PortfolioCreative({
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-full bg-[#ff4d00] px-5 py-2 text-xs font-black uppercase tracking-[0.15em] text-white transition-transform hover:-translate-y-0.5"
+                            className="rounded-full px-5 py-2 text-xs font-black uppercase tracking-[0.15em] text-white transition-transform hover:-translate-y-0.5"
+                            style={{ backgroundColor: accent }}
                           >
                             Visit
                           </a>
@@ -134,7 +274,8 @@ export default function PortfolioCreative({
                             href={project.repoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-full border-2 border-[#171412] px-5 py-2 text-xs font-black uppercase tracking-[0.15em] transition-colors hover:bg-[#171412] hover:text-[#fff7ed]"
+                            className="rounded-full border-2 px-5 py-2 text-xs font-black uppercase tracking-[0.15em] transition-opacity hover:opacity-70"
+                            style={{ borderColor: foreground }}
                           >
                             Code
                           </a>
@@ -147,7 +288,10 @@ export default function PortfolioCreative({
             </section>
           )}
 
-          <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#171412] pt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#171412]/50">
+          <footer
+            className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t-2 pt-6 text-xs font-bold uppercase tracking-[0.2em]"
+            style={{ borderColor: foreground, color: mutedColor }}
+          >
             <span>Built with DevCraft</span>
             {subdomain && <span>{subdomain}.devcraft.com</span>}
           </footer>
