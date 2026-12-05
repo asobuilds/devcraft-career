@@ -19,6 +19,30 @@ const applicationSchema = z.object({
   notes: z.string().nullish(),
 });
 
+const portfolioProjectSchema = z
+  .object({
+    title: z.string().nullish(),
+    description: z.string().nullish(),
+    tech_stack: z.union([z.string(), z.array(z.string())]).nullish(),
+    techStack: z.union([z.string(), z.array(z.string())]).nullish(),
+    github_url: z.string().nullish(),
+    githubUrl: z.string().nullish(),
+    live_url: z.string().nullish(),
+    liveUrl: z.string().nullish(),
+    image_url: z.string().nullish(),
+    imageUrl: z.string().nullish(),
+  })
+  .loose();
+
+const themeSettingsSchema = z
+  .object({
+    mode: z.string().nullish(),
+    accent_color: z.string().nullish(),
+    accentColor: z.string().nullish(),
+    layout: z.string().nullish(),
+  })
+  .loose();
+
 const contextSchema = z.object({
   page: z.string().nullish(),
   userName: z.string().nullish(),
@@ -27,6 +51,9 @@ const contextSchema = z.object({
   resumeText: z.string().nullish(),
   coverLetter: z.string().nullish(),
   applications: z.array(applicationSchema).nullish(),
+  about_me: z.string().nullish(),
+  projects: z.array(portfolioProjectSchema).nullish(),
+  theme_settings: themeSettingsSchema.nullish(),
 });
 
 const bodySchema = z.object({
@@ -105,6 +132,10 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
       'Prioritize active opportunities (Interviewing and Offer) over stale Wishlist or Applied entries.',
       'When the user asks to move an application to a different column or update its details, call `moveJobToColumn` with the exact application id and the new status (lead, applied, interviewing, offered, or rejected). Confirm the move in your reply.'
     );
+  } else if (context.page === 'portfolio-builder') {
+    sections.push(
+      'You are a Senior Frontend Engineer and Design Critic. Your goal is to help the user build a world-class portfolio. Review their `about_me`, `projects`, and `theme_settings` (passed as context). Suggest improvements to layout (e.g., grid vs list), color contrast, and project descriptions. Be specific and actionable.'
+    );
   } else {
     sections.push(
       'Provide practical, page-relevant career advice grounded in the context below.'
@@ -170,6 +201,34 @@ function buildSystemPrompt(context: z.infer<typeof contextSchema>) {
 
   if (context.coverLetter) {
     sections.push('', 'CURRENT COVER LETTER DRAFT', context.coverLetter);
+  }
+
+  if (context.page === 'portfolio-builder') {
+    if (context.about_me) {
+      sections.push('', 'CURRENT ABOUT ME', context.about_me);
+    }
+
+    const projects = context.projects ?? [];
+    if (projects.length > 0) {
+      const lines = projects.map((project, index) => {
+        const stack = project.tech_stack ?? project.techStack;
+        const tech = Array.isArray(stack) ? stack.join(', ') : stack || 'not specified';
+        const github = project.github_url || project.githubUrl || 'none';
+        const live = project.live_url || project.liveUrl || 'none';
+        return `${index + 1}. ${project.title || 'Untitled project'} | ${project.description || 'No description'} | tech: ${tech} | github: ${github} | live: ${live}`;
+      });
+      sections.push('', 'CURRENT PROJECTS', lines.join('\n'));
+    } else {
+      sections.push('', 'CURRENT PROJECTS', 'No projects have been added yet.');
+    }
+
+    const theme = context.theme_settings;
+    if (theme) {
+      const mode = theme.mode || 'dark';
+      const accent = theme.accent_color || theme.accentColor || 'not set';
+      const layout = theme.layout || 'single';
+      sections.push('', 'CURRENT THEME SETTINGS', `mode: ${mode}, accent_color: ${accent}, layout: ${layout}`);
+    }
   }
 
   if (context.page === 'tracker') {
