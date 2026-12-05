@@ -28,10 +28,21 @@ export type PortfolioContact = {
   twitter?: string;
 };
 
+export type PortfolioAnimation =
+  | 'none'
+  | 'fade'
+  | 'slide-up'
+  | 'glow-pulse';
+
 export type PortfolioAppearance = {
   themeMode?: 'dark' | 'light';
   accentColor?: string;
   layout?: 'single' | 'multi';
+  animation?: PortfolioAnimation;
+  gradientEnabled?: boolean;
+  gradientStart?: string;
+  gradientEnd?: string;
+  glassIntensity?: number;
 };
 
 export type PortfolioTemplateProps = {

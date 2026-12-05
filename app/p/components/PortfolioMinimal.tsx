@@ -23,6 +23,42 @@ export default function PortfolioMinimal({
   const accent = appearance?.accentColor || '#f97316';
   const isMulti = appearance?.layout === 'multi';
 
+  const animation = appearance?.animation || 'none';
+  const gradientEnabled = appearance?.gradientEnabled === true;
+  const gradientStart = appearance?.gradientStart || '#1e293b';
+  const gradientEnd = appearance?.gradientEnd || '#0f172a';
+  const rawGlass = Number(appearance?.glassIntensity ?? 0);
+  const glassIntensity = Number.isFinite(rawGlass)
+    ? Math.min(100, Math.max(0, rawGlass))
+    : 0;
+
+  const animationStyle =
+    animation === 'fade'
+      ? { animation: 'portfolio-fade-in 0.9s ease-out both' }
+      : animation === 'slide-up'
+        ? { animation: 'portfolio-slide-up 0.9s ease-out both' }
+        : animation === 'glow-pulse'
+          ? { animation: 'portfolio-glow-pulse 2.4s ease-in-out infinite' }
+          : undefined;
+
+  const rootStyle = {
+    ...(gradientEnabled
+      ? { backgroundImage: `linear-gradient(135deg, ${gradientStart}, ${gradientEnd})` }
+      : {}),
+    ...animationStyle,
+  };
+
+  const glassStyle =
+    glassIntensity > 0
+      ? {
+          backdropFilter: `blur(${glassIntensity / 5}px)`,
+          WebkitBackdropFilter: `blur(${glassIntensity / 5}px)`,
+          backgroundColor: isDark
+            ? `rgba(15, 23, 42, ${0.15 + (glassIntensity / 100) * 0.35})`
+            : `rgba(255, 255, 255, ${0.15 + (glassIntensity / 100) * 0.5})`,
+        }
+      : undefined;
+
   const contactLinks: { label: string; href: string }[] = [
     ...(contact?.email ? [{ label: 'Email', href: `mailto:${contact.email}` }] : []),
     ...(contact?.linkedin ? [{ label: 'LinkedIn', href: contact.linkedin }] : []),
@@ -40,11 +76,13 @@ export default function PortfolioMinimal({
       className={`min-h-screen w-full ${
         isDark ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
       }`}
+      style={rootStyle}
     >
       <div
         className={`mx-auto px-6 py-16 sm:px-10 md:py-24 ${
           isMulti ? 'max-w-5xl' : 'max-w-3xl'
         }`}
+        style={glassStyle}
       >
         <header className={`border-b pb-10 ${borderClass}`}>
           <div className="flex items-center gap-4 mb-6">

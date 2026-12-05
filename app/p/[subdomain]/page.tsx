@@ -30,6 +30,11 @@ type PortfolioRow = {
     mode?: 'dark' | 'light';
     accent_color?: string;
     layout?: 'single' | 'multi';
+    animation?: 'none' | 'fade' | 'slide-up' | 'glow-pulse';
+    gradient_enabled?: boolean;
+    gradient_start?: string;
+    gradient_end?: string;
+    glass_intensity?: number;
   } | null;
 };
 
@@ -113,6 +118,26 @@ export default async function PublicPortfolioView({
       undefined,
     layout:
       portfolio.theme_settings?.layout || portfolio.appearance?.layout || undefined,
+    animation:
+      portfolio.theme_settings?.animation ||
+      portfolio.appearance?.animation ||
+      undefined,
+    gradientEnabled:
+      portfolio.theme_settings?.gradient_enabled ??
+      portfolio.appearance?.gradientEnabled ??
+      undefined,
+    gradientStart:
+      portfolio.theme_settings?.gradient_start ||
+      portfolio.appearance?.gradientStart ||
+      undefined,
+    gradientEnd:
+      portfolio.theme_settings?.gradient_end ||
+      portfolio.appearance?.gradientEnd ||
+      undefined,
+    glassIntensity:
+      typeof portfolio.theme_settings?.glass_intensity === 'number'
+        ? portfolio.theme_settings.glass_intensity
+        : portfolio.appearance?.glassIntensity ?? undefined,
   };
 
   return (

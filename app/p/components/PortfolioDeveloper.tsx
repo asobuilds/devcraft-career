@@ -22,6 +22,42 @@ export default function PortfolioDeveloper({
   const isDark = appearance?.themeMode !== 'light';
   const accent = appearance?.accentColor || '#34d399';
 
+  const animation = appearance?.animation || 'none';
+  const gradientEnabled = appearance?.gradientEnabled === true;
+  const gradientStart = appearance?.gradientStart || '#1e293b';
+  const gradientEnd = appearance?.gradientEnd || '#0f172a';
+  const rawGlass = Number(appearance?.glassIntensity ?? 0);
+  const glassIntensity = Number.isFinite(rawGlass)
+    ? Math.min(100, Math.max(0, rawGlass))
+    : 0;
+
+  const animationStyle =
+    animation === 'fade'
+      ? { animation: 'portfolio-fade-in 0.9s ease-out both' }
+      : animation === 'slide-up'
+        ? { animation: 'portfolio-slide-up 0.9s ease-out both' }
+        : animation === 'glow-pulse'
+          ? { animation: 'portfolio-glow-pulse 2.4s ease-in-out infinite' }
+          : undefined;
+
+  const rootStyle = {
+    ...(gradientEnabled
+      ? { backgroundImage: `linear-gradient(135deg, ${gradientStart}, ${gradientEnd})` }
+      : {}),
+    ...animationStyle,
+  };
+
+  const glassStyle =
+    glassIntensity > 0
+      ? {
+          backdropFilter: `blur(${glassIntensity / 5}px)`,
+          WebkitBackdropFilter: `blur(${glassIntensity / 5}px)`,
+          backgroundColor: isDark
+            ? `rgba(15, 23, 42, ${0.15 + (glassIntensity / 100) * 0.45})`
+            : `rgba(255, 255, 255, ${0.15 + (glassIntensity / 100) * 0.6})`,
+        }
+      : undefined;
+
   const contactLinks: { label: string; href: string }[] = [
     ...(contact?.email ? [{ label: 'email', href: `mailto:${contact.email}` }] : []),
     ...(contact?.linkedin ? [{ label: 'linkedin', href: contact.linkedin }] : []),
@@ -40,8 +76,14 @@ export default function PortfolioDeveloper({
   const strongClass = isDark ? 'text-white' : 'text-slate-900';
 
   return (
-    <div className={`min-h-screen w-full px-4 py-10 sm:px-8 md:py-16 ${shellClass}`}>
-      <div className={`mx-auto max-w-4xl overflow-hidden rounded-2xl border ${cardClass}`}>
+    <div
+      className={`min-h-screen w-full px-4 py-10 sm:px-8 md:py-16 ${shellClass}`}
+      style={rootStyle}
+    >
+      <div
+        className={`mx-auto max-w-4xl overflow-hidden rounded-2xl border ${cardClass}`}
+        style={glassStyle}
+      >
         <div className={`flex items-center gap-2 border-b px-4 py-3 ${barClass}`}>
           <span className="h-3 w-3 rounded-full bg-red-500/80" />
           <span className="h-3 w-3 rounded-full bg-yellow-500/80" />

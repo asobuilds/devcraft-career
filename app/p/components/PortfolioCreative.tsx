@@ -23,6 +23,42 @@ export default function PortfolioCreative({
   const accent = appearance?.accentColor || '#ff4d00';
   const isMulti = appearance?.layout === 'multi';
 
+  const animation = appearance?.animation || 'none';
+  const gradientEnabled = appearance?.gradientEnabled === true;
+  const gradientStart = appearance?.gradientStart || '#1e293b';
+  const gradientEnd = appearance?.gradientEnd || '#0f172a';
+  const rawGlass = Number(appearance?.glassIntensity ?? 0);
+  const glassIntensity = Number.isFinite(rawGlass)
+    ? Math.min(100, Math.max(0, rawGlass))
+    : 0;
+
+  const animationStyle =
+    animation === 'fade'
+      ? { animation: 'portfolio-fade-in 0.9s ease-out both' }
+      : animation === 'slide-up'
+        ? { animation: 'portfolio-slide-up 0.9s ease-out both' }
+        : animation === 'glow-pulse'
+          ? { animation: 'portfolio-glow-pulse 2.4s ease-in-out infinite' }
+          : undefined;
+
+  const rootStyle = {
+    ...(gradientEnabled
+      ? { backgroundImage: `linear-gradient(135deg, ${gradientStart}, ${gradientEnd})` }
+      : {}),
+    ...animationStyle,
+  };
+
+  const glassStyle =
+    glassIntensity > 0
+      ? {
+          backdropFilter: `blur(${glassIntensity / 5}px)`,
+          WebkitBackdropFilter: `blur(${glassIntensity / 5}px)`,
+          backgroundColor: isDark
+            ? `rgba(23, 20, 18, ${0.15 + (glassIntensity / 100) * 0.45})`
+            : `rgba(255, 247, 237, ${0.15 + (glassIntensity / 100) * 0.6})`,
+        }
+      : undefined;
+
   const foreground = isDark ? '#fff7ed' : '#171412';
   const mutedColor = isDark ? 'rgba(255,247,237,0.5)' : 'rgba(23,20,18,0.5)';
   const bodyColor = isDark ? 'rgba(255,247,237,0.75)' : 'rgba(23,20,18,0.75)';
@@ -37,6 +73,7 @@ export default function PortfolioCreative({
   return (
     <div
       className={`min-h-screen w-full ${isDark ? 'bg-[#171412] text-[#fff7ed]' : 'bg-[#fff7ed] text-[#171412]'}`}
+      style={rootStyle}
     >
       <div className="relative overflow-hidden">
         <div
@@ -49,6 +86,7 @@ export default function PortfolioCreative({
           className={`relative mx-auto px-6 py-16 sm:px-10 md:py-24 ${
             isMulti ? 'max-w-6xl' : 'max-w-5xl'
           }`}
+          style={glassStyle}
         >
           <header className="space-y-6">
             <div className="flex flex-wrap items-center gap-3">

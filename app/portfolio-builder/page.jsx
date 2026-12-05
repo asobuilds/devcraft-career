@@ -33,6 +33,14 @@ const TABS = [
   { id: 'projects', label: 'Projects', icon: FolderGit2 },
   { id: 'experience', label: 'Experience', icon: Briefcase },
   { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'design', label: 'Design', icon: Sparkles },
+];
+
+const ANIMATION_OPTIONS = [
+  { value: 'none', label: 'None' },
+  { value: 'fade', label: 'Subtle Fade' },
+  { value: 'slide-up', label: 'Slide Up' },
+  { value: 'glow-pulse', label: 'Glow Pulse' },
 ];
 
 const TEMPLATES = [
@@ -109,6 +117,11 @@ export default function PortfolioBuilder() {
   const [themeMode, setThemeMode] = useState('dark');
   const [accentColor, setAccentColor] = useState('#6366f1');
   const [layout, setLayout] = useState('single');
+  const [animation, setAnimation] = useState('none');
+  const [gradientEnabled, setGradientEnabled] = useState(false);
+  const [gradientStart, setGradientStart] = useState('#1e293b');
+  const [gradientEnd, setGradientEnd] = useState('#0f172a');
+  const [glassIntensity, setGlassIntensity] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -168,6 +181,25 @@ export default function PortfolioBuilder() {
           setThemeMode(storedTheme.mode || storedTheme.themeMode || 'dark');
           setAccentColor(storedTheme.accent_color || storedTheme.accentColor || '#6366f1');
           setLayout(storedTheme.layout || 'single');
+          setAnimation(storedTheme.animation || 'none');
+          setGradientEnabled(
+            storedTheme.gradient_enabled === true ||
+              storedTheme.gradientEnabled === true
+          );
+          setGradientStart(
+            storedTheme.gradient_start || storedTheme.gradientStart || '#1e293b'
+          );
+          setGradientEnd(
+            storedTheme.gradient_end || storedTheme.gradientEnd || '#0f172a'
+          );
+          const storedGlass = Number(
+            storedTheme.glass_intensity ?? storedTheme.glassIntensity ?? 0
+          );
+          setGlassIntensity(
+            Number.isFinite(storedGlass)
+              ? Math.min(100, Math.max(0, storedGlass))
+              : 0
+          );
         }
 
         if (Array.isArray(portfolio.projects) && portfolio.projects.length > 0) {
@@ -289,6 +321,11 @@ export default function PortfolioBuilder() {
         mode: themeMode,
         accent_color: accentColor,
         layout,
+        animation,
+        gradient_enabled: gradientEnabled,
+        gradient_start: gradientStart,
+        gradient_end: gradientEnd,
+        glass_intensity: glassIntensity,
       },
     };
 
@@ -344,7 +381,16 @@ export default function PortfolioBuilder() {
     subdomain: subdomain ? subdomain.toLowerCase().trim() : '',
     contact,
     experience,
-    appearance: { themeMode, accentColor, layout },
+    appearance: {
+      themeMode,
+      accentColor,
+      layout,
+      animation,
+      gradientEnabled,
+      gradientStart,
+      gradientEnd,
+      glassIntensity,
+    },
   };
 
   const aiSkills = techStack
@@ -368,6 +414,11 @@ export default function PortfolioBuilder() {
       mode: themeMode,
       accent_color: accentColor,
       layout,
+      animation,
+      gradient_enabled: gradientEnabled,
+      gradient_start: gradientStart,
+      gradient_end: gradientEnd,
+      glass_intensity: glassIntensity,
     },
   };
 
@@ -922,6 +973,159 @@ export default function PortfolioBuilder() {
                         <LayoutTemplate size={14} />
                         Multi-Page
                       </button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'design' && (
+                <>
+                  <div>
+                    <h2 className="text-sm font-semibold text-white">Design Effects</h2>
+                    <p className="text-[11px] text-slate-500">
+                      Add motion, gradients, and glass effects to your portfolio.
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800">
+                    <label className={labelClass}>Accent Color</label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={accentColor}
+                        onChange={(event) => setAccentColor(event.target.value)}
+                        className="h-10 w-14 cursor-pointer rounded-lg border border-slate-800 bg-slate-950"
+                        aria-label="Design accent color picker"
+                      />
+                      <input
+                        type="text"
+                        value={accentColor}
+                        onChange={(event) => setAccentColor(event.target.value)}
+                        className={`${inputClass} max-w-[140px] font-mono uppercase`}
+                      />
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {ACCENT_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setAccentColor(preset)}
+                          className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                            accentColor.toLowerCase() === preset.toLowerCase()
+                              ? 'border-white'
+                              : 'border-transparent'
+                          }`}
+                          style={{ backgroundColor: preset }}
+                          aria-label={`Use design accent color ${preset}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800">
+                    <label className={labelClass} htmlFor="animation-style">
+                      Animation Style
+                    </label>
+                    <select
+                      id="animation-style"
+                      value={animation}
+                      onChange={(event) => setAnimation(event.target.value)}
+                      className={inputClass}
+                    >
+                      {ANIMATION_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <label className={`${labelClass} mb-0`}>
+                          Enable Gradient Background
+                        </label>
+                        <p className="text-[10px] text-slate-500">
+                          Blend two colors behind your portfolio content.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={gradientEnabled}
+                        onClick={() => setGradientEnabled((value) => !value)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                          gradientEnabled ? 'bg-indigo-600' : 'bg-slate-700'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
+                            gradientEnabled ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {gradientEnabled && (
+                      <div className="mt-4 grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className={labelClass}>Gradient Start</label>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              value={gradientStart}
+                              onChange={(event) => setGradientStart(event.target.value)}
+                              className="h-10 w-14 cursor-pointer rounded-lg border border-slate-800 bg-slate-950"
+                              aria-label="Gradient start color"
+                            />
+                            <span className="font-mono text-[11px] uppercase text-slate-400">
+                              {gradientStart}
+                            </span>
+                          </div>
+                        </div>
+                        <div>
+                          <label className={labelClass}>Gradient End</label>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              value={gradientEnd}
+                              onChange={(event) => setGradientEnd(event.target.value)}
+                              className="h-10 w-14 cursor-pointer rounded-lg border border-slate-800 bg-slate-950"
+                              aria-label="Gradient end color"
+                            />
+                            <span className="font-mono text-[11px] uppercase text-slate-400">
+                              {gradientEnd}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800">
+                    <div className="flex items-center justify-between">
+                      <label className={labelClass} htmlFor="glass-intensity">
+                        Glassmorphism Intensity
+                      </label>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {glassIntensity}%
+                      </span>
+                    </div>
+                    <input
+                      id="glass-intensity"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={glassIntensity}
+                      onChange={(event) => setGlassIntensity(Number(event.target.value))}
+                      className="w-full accent-indigo-500"
+                    />
+                    <div className="mt-1 flex justify-between text-[10px] text-slate-600">
+                      <span>0</span>
+                      <span>50</span>
+                      <span>100</span>
                     </div>
                   </div>
                 </>

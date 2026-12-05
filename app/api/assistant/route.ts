@@ -40,6 +40,15 @@ const themeSettingsSchema = z
     accent_color: z.string().nullish(),
     accentColor: z.string().nullish(),
     layout: z.string().nullish(),
+    animation: z.string().nullish(),
+    gradient_enabled: z.boolean().nullish(),
+    gradientEnabled: z.boolean().nullish(),
+    gradient_start: z.string().nullish(),
+    gradientStart: z.string().nullish(),
+    gradient_end: z.string().nullish(),
+    gradientEnd: z.string().nullish(),
+    glass_intensity: z.number().nullish(),
+    glassIntensity: z.number().nullish(),
   })
   .loose();
 
@@ -739,6 +748,29 @@ export async function POST(req: Request) {
         }
         if (theme_settings.layout !== undefined) {
           theme.layout = theme_settings.layout;
+        }
+        if (theme_settings.animation !== undefined) {
+          theme.animation = theme_settings.animation;
+        }
+        const gradientEnabled =
+          theme_settings.gradient_enabled ?? theme_settings.gradientEnabled;
+        if (gradientEnabled !== undefined) {
+          theme.gradient_enabled = gradientEnabled;
+        }
+        const gradientStart =
+          theme_settings.gradient_start ?? theme_settings.gradientStart;
+        if (gradientStart !== undefined) {
+          theme.gradient_start = gradientStart;
+        }
+        const gradientEnd =
+          theme_settings.gradient_end ?? theme_settings.gradientEnd;
+        if (gradientEnd !== undefined) {
+          theme.gradient_end = gradientEnd;
+        }
+        const glassIntensity =
+          theme_settings.glass_intensity ?? theme_settings.glassIntensity;
+        if (glassIntensity !== undefined) {
+          theme.glass_intensity = glassIntensity;
         }
         payload.theme_settings = theme;
       }
